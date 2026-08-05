@@ -60,8 +60,17 @@ interface AppContextValue {
    * 允许只填部分语言，缺失语言会回退为中文。
    */
   addCustomPhrase: (translations: Partial<Translation> & { zh: string }) => Phrase;
+  /** 更新用户自定义句（只允许更新自定义） */
+  updateCustomPhrase: (
+    customId: string,
+    translations: Partial<Translation> & { zh: string }
+  ) => boolean;
   /** 删除用户自定义句（只允许删除自定义） */
   removeCustomPhrase: (customId: string) => void;
+  /** 为收藏的内置短语增加「自定义标签名」（原需求"收藏支持编辑名称"） */
+  setFavoriteLabel: (phraseId: string, label: string | null) => void;
+  /** 获取收藏自定义标签名（若无则返回 null） */
+  getFavoriteLabel: (phraseId: string) => string | null;
   /** id → Phrase（先查自定义再查内置） */
   getPhraseAny: (id: string) => Phrase | undefined;
   /** 只返回「我的常用语」：用户收藏的 + 所有自定义常用句（不重复） */
@@ -79,6 +88,7 @@ const KEY_VOICE_PREFS = STORAGE_PREFIX + "voicePrefs";
 const KEY_TTS_RATE = STORAGE_PREFIX + "ttsRate";
 const KEY_TTS_PITCH = STORAGE_PREFIX + "ttsPitch";
 const KEY_CUSTOM_PHRASES = STORAGE_PREFIX + "customPhrases";
+const KEY_FAVORITE_LABELS = STORAGE_PREFIX + "favoriteLabels";
 const HISTORY_MAX = 50;
 
 function readLS<T>(key: string, fallback: T): T {
@@ -128,6 +138,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // 收藏
   const [favorites, setFavorites] = useState<string[]>([]);
+  // 收藏自定义标签名（短语 id → 用户自定义短名称）
+  const [favoriteLabels, setFavoriteLabels] = useState<Record<string, string>>({});
 
   // 历史
   const [history, setHistory] = useState<HistoryItem[]>([]);
@@ -145,6 +157,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSourceLangState(readLS<LanguageCode>(KEY_SRC_LANG, DEFAULT_SOURCE_LANG));
     setTargetLangState(readLS<LanguageCode>(KEY_TGT_LANG, DEFAULT_TARGET_LANG));
     setFavorites(readLS<string[]>(KEY_FAVORITES, []));
+    setFavoriteLabels(readLS<Record<string, string>>(KEY_FAVORITE_LABELS, {}));
     setHistory(readLS<HistoryItem[]>(KEY_HISTORY, []));
     setVoicePrefs(readLS<VoicePrefs>(KEY_VOICE_PREFS, {}));
     setTtsRateState(
@@ -324,12 +337,76 @@ export function AppProvider({ children }: { children: ReactNode }) {
       writeLS(KEY_FAVORITES, n);
       return n;
     });
+    setFavoriteLabels((prev) => {
+      if (!prev[customId]) return prev;
+      const { [customId]: _drop, ...rest } = prev;
+      writeLS(KEY_FAVORITE_LABELS, rest);
+      return rest;
+    });
     setHistory((prev) => {
       const n = prev.filter((x) => x.phraseId !== customId);
       writeLS<HistoryItem[]>(KEY_HISTORY, n);
       return n;
     });
   }, []);
+
+  const updateCustomPhrase = useCallback(
+    (
+      customId: string,
+      translationsIn: Partial<Translation> & { zh: string }
+    ): boolean => {
+      const zh = translationsIn.zh.trim();
+      if (!zh) return false;
+      const pickOr = (val: string | undefined): string => (val || "").trim();
+      const translations: Translation = {
+        zh,
+        en: pickOr(translationsIn.en),
+        ja: pickOr(translationsIn.ja),
+        ko: pickOr(translationsIn.ko),
+      };
+      let updated = false;
+      setCustomPhrases((prev) => {
+        const idx = prev.findIndex((p) => p.id === customId);
+        if (idx === -1) return prev;
+        const original = prev[idx];
+        if (!original || original.builtIn) return prev;
+        const next = [...prev];
+        next[idx] = {
+          ...original,
+          translations,
+        };
+        writeLS<Phrase[]>(KEY_CUSTOM_PHRASES, next);
+        updated = true;
+        return next;
+      });
+      return updated;
+    },
+    []
+  );
+
+  const setFavoriteLabel = useCallback(
+    (phraseId: string, label: string | null) => {
+      setFavoriteLabels((prev) => {
+        const next: Record<string, string> = { ...prev };
+        if (label == null || label.trim() === "") {
+          delete next[phraseId];
+        } else {
+          next[phraseId] = label.trim();
+        }
+        writeLS(KEY_FAVORITE_LABELS, next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const getFavoriteLabel = useCallback(
+    (phraseId: string): string | null => {
+      const v = favoriteLabels[phraseId];
+      return v && v.trim() ? v.trim() : null;
+    },
+    [favoriteLabels]
+  );
 
   // 我的常用语：所有自定义 + 已收藏的内置（去重、自定义在最前）
   const myPhrases = useMemo<Phrase[]>(() => {
@@ -366,7 +443,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     customPhrases,
     allPhrases,
     addCustomPhrase,
+    updateCustomPhrase,
     removeCustomPhrase,
+    setFavoriteLabel,
+    getFavoriteLabel,
     getPhraseAny,
     myPhrases,
   };

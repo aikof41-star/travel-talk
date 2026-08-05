@@ -196,6 +196,51 @@ export function ScanIcon({ size = 24, ...rest }: IconProps) {
   );
 }
 
+// 编辑笔
+export function PencilEditIcon({ size = 20, ...rest }: IconProps) {
+  return (
+    <svg width={size} height={size} {...baseProps} {...rest}>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" />
+    </svg>
+  );
+}
+
+// 盾牌（个人信息本地安全标识）
+export function ShieldIcon({ size = 22, ...rest }: IconProps) {
+  return (
+    <svg width={size} height={size} {...baseProps} {...rest}>
+      <path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-4Z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+// 横屏/全屏扩展
+export function ExpandLandscapeIcon({ size = 22, ...rest }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" {...rest}>
+      <path d="M3 8V5a2 2 0 0 1 2-2h3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M21 16v3a2 2 0 0 1-2 2h-3" />
+      <path d="M15 9h3v3M9 15H6v-3" />
+    </svg>
+  );
+}
+
+// 旋转设备（提示切横屏）
+export function RotateDeviceIcon({ size = 22, ...rest }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" {...rest}>
+      <path d="M14.5 3h-5A2.5 2.5 0 0 0 7 5.5V7" />
+      <path d="M17 21v-1.5A2.5 2.5 0 0 0 14.5 17h-5A2.5 2.5 0 0 0 7 19.5V21" />
+      <path d="M7 10V5.5A2.5 2.5 0 0 1 9.5 3h1v0" />
+      <path d="M7 14v4.5A2.5 2.5 0 0 0 9.5 21h1v0" />
+      <path d="M21 12a9 9 0 0 0-2.34-5.94" />
+      <path d="M18.66 17.94A9 9 0 0 1 12 21" />
+      <path d="M22 7v5h-5" />
+    </svg>
+  );
+}
+
 // 麦克风
 export function MicIcon({ size = 28, ...rest }: IconProps) {
   return (
