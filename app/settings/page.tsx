@@ -12,11 +12,18 @@ import {
   SettingsIcon,
   ChevronRightIcon,
   TrashIcon,
+  ShieldIcon,
 } from "@/components/Icons";
 import { VoiceSettings } from "@/components/VoiceSettings";
+import { isAnyPInfoFilled, usePersonalInfo } from "@/context/personalInfo";
 
 export default function SettingsPage() {
   const { sourceLang, targetLang, favorites, history, clearHistory } = useApp();
+  const { info: pInfo, ready: pReady } = usePersonalInfo();
+  const pinfoDone = pReady && isAnyPInfoFilled(pInfo);
+  const pinfoCount = pReady
+    ? (Object.values(pInfo || {}).filter((v) => typeof v === "string" && v.trim() !== "").length)
+    : 0;
 
   const stats = [
     { label: "内置短句", value: PHRASES.length },
@@ -155,6 +162,35 @@ export default function SettingsPage() {
               }
               right={
                 <ChevronRightIcon size={18} className="text-white/30" />
+              }
+            />
+          </Link>
+          <Link href="/personal-info" className="block border-t border-white/5">
+            <SettingRow
+              icon={<ShieldIcon size={20} />}
+              title="个人固定信息 Personal Info"
+              subtitle={
+                pReady
+                  ? pinfoDone
+                    ? `已填 ${pinfoCount}/7 项 · 酒店地址、护照、电话…`
+                    : "未填写 · 点击去补充（数据只存本机）"
+                  : "加载中…"
+              }
+              right={
+                <div className="flex items-center gap-2">
+                  {pReady && (
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                        pinfoDone
+                          ? "bg-accent-blue/10 ring-1 ring-accent-blue/30 text-accent-blue"
+                          : "bg-amber-400/10 ring-1 ring-amber-300/40 text-amber-200"
+                      }`}
+                    >
+                      {pinfoDone ? "✓ 已填" : "⚠️ 待补充"}
+                    </span>
+                  )}
+                  <ChevronRightIcon size={18} className="text-white/30" />
+                </div>
               }
             />
           </Link>
